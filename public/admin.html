@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GIMLI — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#08080a; --bg-2:#111116; --panel:#16161c; --ink:#f3f4f6; --ink-dim:#8b8d96;
+    --ink-faint:#57585f; --accent:#a9c9ff; --edge:#26272e;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:'Space Grotesk', sans-serif; min-height:100vh;}
+  .mono{font-family:'Space Mono', monospace;}
+  a{color:inherit;}
+
+  /* ---------- login ---------- */
+  #loginScreen{
+    min-height:100vh; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:20px;
+  }
+  #loginScreen h1{font-size:22px; letter-spacing:0.06em;}
+  #loginScreen form{display:flex; flex-direction:column; gap:14px; width:280px;}
+  #loginScreen input{
+    background:var(--panel); border:1px solid var(--edge); color:var(--ink); padding:12px 14px; font-size:14px;
+    border-radius:2px; outline:none;
+  }
+  #loginScreen input:focus{border-color:var(--accent);}
+  #loginScreen button{
+    background:var(--ink); color:#08080a; border:none; padding:12px; font-size:13px; font-weight:600;
+    letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; border-radius:2px;
+  }
+  #loginError{color:#ff9a9a; font-size:12px; min-height:16px; font-family:'Space Mono', monospace;}
+  #loginHint{color:var(--ink-faint); font-size:11px; max-width:280px; text-align:center; line-height:1.6;}
+
+  /* ---------- dashboard ---------- */
+  #dashboard{display:none; max-width:1100px; margin:0 auto; padding:40px 24px 100px;}
+  header.top{display:flex; justify-content:space-between; align-items:center; margin-bottom:36px; flex-wrap:wrap; gap:16px;}
+  header.top h1{font-size:20px; letter-spacing:0.1em; margin:0;}
+  header.top a.storefront-link{font-size:12px; color:var(--ink-dim); letter-spacing:0.05em;}
+  #logoutBtn{
+    background:none; border:1px solid var(--edge); color:var(--ink-dim); padding:8px 16px; font-size:11px;
+    letter-spacing:0.08em; text-transform:uppercase; cursor:pointer; border-radius:2px;
+  }
+  #logoutBtn:hover{color:var(--ink); border-color:var(--ink-dim);}
+
+  .tabs{display:flex; gap:4px; margin-bottom:28px; border-bottom:1px solid var(--edge);}
+  .tab-btn{
+    background:none; border:none; color:var(--ink-dim); padding:12px 18px; font-size:13px; cursor:pointer;
+    letter-spacing:0.05em; border-bottom:2px solid transparent; margin-bottom:-1px;
+  }
+  .tab-btn.active{color:var(--ink); border-bottom-color:var(--accent);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  th{text-align:left; color:var(--ink-faint); font-weight:500; font-size:11px; letter-spacing:0.08em; text-transform:uppercase; padding:10px 12px; border-bottom:1px solid var(--edge);}
+  td{padding:14px 12px; border-bottom:1px solid var(--edge); vertical-align:top;}
+  tr:hover td{background:rgba(255,255,255,0.02);}
+
+  .badge{
+    font-family:'Space Mono', monospace; font-size:10px; letter-spacing:0.05em; text-transform:uppercase;
+    padding:4px 9px; border-radius:20px; border:1px solid var(--edge); display:inline-block;
+  }
+  .badge.pending{color:#ffd28a; border-color:#5a4a2c;}
+  .badge.fulfilled{color:#8affb0; border-color:#2c5a3a;}
+
+  select.status-select{
+    background:var(--panel); color:var(--ink); border:1px solid var(--edge); padding:6px 8px; font-size:12px; border-radius:2px;
+  }
+
+  .btn-sm{
+    background:none; border:1px solid var(--edge); color:var(--ink-dim); padding:6px 12px; font-size:11px;
+    letter-spacing:0.05em; text-transform:uppercase; cursor:pointer; border-radius:2px; margin-right:6px;
+  }
+  .btn-sm:hover{color:var(--ink); border-color:var(--ink-dim);}
+  .btn-sm.danger:hover{color:#ff9a9a; border-color:#5a2c2c;}
+
+  .panel-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;}
+  .panel-head h2{font-size:16px; margin:0;}
+  .btn-primary{
+    background:var(--ink); color:#08080a; border:none; padding:9px 18px; font-size:11px; font-weight:600;
+    letter-spacing:0.08em; text-transform:uppercase; cursor:pointer; border-radius:2px;
+  }
+
+  .empty-state{color:var(--ink-faint); font-size:13px; padding:40px 0; text-align:center; font-family:'Space Mono', monospace;}
+
+  /* ---------- product form modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(4,4,5,0.7); z-index:200; display:none;
+    align-items:center; justify-content:center; padding:20px;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal{
+    background:var(--bg-2); border:1px solid var(--edge); width:min(480px, 100%); padding:28px; border-radius:3px;
+    max-height:88vh; overflow-y:auto;
+  }
+  .modal h3{margin-top:0; font-size:16px; letter-spacing:0.05em;}
+  .modal .field{margin-bottom:16px; display:flex; flex-direction:column; gap:6px;}
+  .modal label{font-size:11px; letter-spacing:0.05em; text-transform:uppercase; color:var(--ink-faint);}
+  .modal input, .modal textarea{
+    background:var(--panel); border:1px solid var(--edge); color:var(--ink); padding:10px 12px; font-size:13px;
+    border-radius:2px; outline:none; font-family:'Space Grotesk', sans-serif;
+  }
+  .modal input:focus, .modal textarea:focus{border-color:var(--accent);}
+  .modal-actions{display:flex; justify-content:flex-end; gap:10px; margin-top:20px;}
+  .btn-ghost{background:none; border:1px solid var(--edge); color:var(--ink-dim); padding:9px 18px; font-size:11px; letter-spacing:0.08em; text-transform:uppercase; cursor:pointer; border-radius:2px;}
+  .form-error{color:#ff9a9a; font-size:12px; min-height:16px; font-family:'Space Mono', monospace;}
+</style>
+</head>
+<body>
+
+  <!-- ================= LOGIN ================= -->
+  <div id="loginScreen">
+    <h1 class="mono">GIMLI — ADMIN</h1>
+    <form id="loginForm">
+      <input type="password" id="loginPassword" placeholder="Admin password" autocomplete="current-password" required>
+      <button type="submit">Sign In</button>
+      <p id="loginError"></p>
+    </form>
+    <p id="loginHint">Default password is <b>gimli-admin</b> unless the server was started with a custom ADMIN_PASSWORD.</p>
+  </div>
+
+  <!-- ================= DASHBOARD ================= -->
+  <div id="dashboard">
+    <header class="top">
+      <h1 class="mono">GIMLI — ADMIN</h1>
+      <div style="display:flex; align-items:center; gap:18px;">
+        <a class="storefront-link" href="/" target="_blank">View storefront ↗</a>
+        <button id="logoutBtn">Log Out</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="orders">Orders</button>
+      <button class="tab-btn" data-tab="products">Products</button>
+    </div>
+
+    <!-- ---------- ORDERS ---------- -->
+    <section class="tab-panel active" id="tab-orders">
+      <div class="panel-head"><h2>Orders</h2></div>
+      <div id="ordersWrap"><p class="empty-state">Loading orders…</p></div>
+    </section>
+
+    <!-- ---------- PRODUCTS ---------- -->
+    <section class="tab-panel" id="tab-products">
+      <div class="panel-head">
+        <h2>Products</h2>
+        <button class="btn-primary" id="newProductBtn">+ New Product</button>
+      </div>
+      <div id="productsWrap"><p class="empty-state">Loading products…</p></div>
+    </section>
+  </div>
+
+  <!-- ================= PRODUCT MODAL ================= -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <h3 id="modalTitle">New Product</h3>
+      <form id="productForm">
+        <input type="hidden" id="pId">
+        <div class="field"><label>Name</label><input type="text" id="pName" required></div>
+        <div class="field"><label>Price (₹)</label><input type="number" id="pPrice" min="0" step="1" required></div>
+        <div class="field"><label>Short meta (e.g. "Relaxed Fit / 240gsm")</label><input type="text" id="pMeta"></div>
+        <div class="field"><label>Description</label><textarea id="pDescription" rows="3"></textarea></div>
+        <div class="field"><label>Tags (comma separated)</label><input type="text" id="pTags" placeholder="New, Best Seller"></div>
+        <div class="field"><label>Image URL (optional, e.g. /images/your-photo.jpg)</label><input type="text" id="pImage"></div>
+        <div class="field"><label>Stock</label><input type="number" id="pStock" min="0" step="1"></div>
+        <p class="form-error" id="formError"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" id="modalCancel">Cancel</button>
+          <button type="submit" class="btn-primary">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script>
+  const API = '';
+  let token = null;
+
+  const loginScreen = document.getElementById('loginScreen');
+  const dashboard = document.getElementById('dashboard');
+  const loginForm = document.getElementById('loginForm');
+  const loginError = document.getElementById('loginError');
+
+  loginForm.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    loginError.textContent = '';
+    const password = document.getElementById('loginPassword').value;
+    try{
+      const res = await fetch('/api/admin/login', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({password})
+      });
+      const data = await res.json();
+      if(!res.ok) throw new Error(data.error || 'Login failed.');
+      token = data.token;
+      loginScreen.style.display = 'none';
+      dashboard.style.display = 'block';
+      loadOrders();
+      loadProducts();
+    } catch(err){
+      loginError.textContent = err.message;
+    }
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', async ()=>{
+    try{ await authFetch('/api/admin/logout', {method:'POST'}); }catch(e){}
+    token = null;
+    dashboard.style.display = 'none';
+    loginScreen.style.display = 'flex';
+    document.getElementById('loginPassword').value = '';
+  });
+
+  function authFetch(url, opts={}){
+    opts.headers = Object.assign({}, opts.headers, { 'x-admin-token': token });
+    return fetch(url, opts);
+  }
+
+  // ---------- tabs ----------
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  function fmtRupee(n){ return '₹' + Number(n).toLocaleString('en-IN'); }
+  function fmtDate(iso){ return new Date(iso).toLocaleString('en-IN', {dateStyle:'medium', timeStyle:'short'}); }
+
+  // ---------- orders ----------
+  const ordersWrap = document.getElementById('ordersWrap');
+
+  async function loadOrders(){
+    try{
+      const res = await authFetch('/api/orders');
+      const orders = await res.json();
+      if(!res.ok) throw new Error(orders.error || 'Failed to load orders.');
+      renderOrders(orders);
+    } catch(err){
+      ordersWrap.innerHTML = `<p class="empty-state">${err.message}</p>`;
+    }
+  }
+
+  function renderOrders(orders){
+    if(orders.length === 0){
+      ordersWrap.innerHTML = '<p class="empty-state">No orders yet.</p>';
+      return;
+    }
+    ordersWrap.innerHTML = `
+      <table>
+        <thead><tr><th>Order</th><th>Items</th><th>Total</th><th>Customer</th><th>Placed</th><th>Status</th></tr></thead>
+        <tbody>
+          ${orders.map(o => `
+            <tr>
+              <td class="mono">#${o.id}</td>
+              <td>${o.items.map(i=>`${i.qty}× ${i.name}`).join('<br>')}</td>
+              <td class="mono">${fmtRupee(o.total)}</td>
+              <td>${o.email}</td>
+              <td>${fmtDate(o.createdAt)}</td>
+              <td>
+                <select class="status-select" data-id="${o.id}">
+                  <option value="pending" ${o.status==='pending'?'selected':''}>Pending</option>
+                  <option value="fulfilled" ${o.status==='fulfilled'?'selected':''}>Fulfilled</option>
+                  <option value="cancelled" ${o.status==='cancelled'?'selected':''}>Cancelled</option>
+                </select>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+
+    document.querySelectorAll('.status-select').forEach(sel=>{
+      sel.addEventListener('change', async ()=>{
+        await authFetch(`/api/orders/${sel.dataset.id}`, {
+          method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({status: sel.value})
+        });
+      });
+    });
+  }
+
+  // ---------- products ----------
+  const productsWrap = document.getElementById('productsWrap');
+  let productCache = [];
+
+  async function loadProducts(){
+    try{
+      const res = await fetch('/api/products');
+      productCache = await res.json();
+      renderProducts();
+    } catch(err){
+      productsWrap.innerHTML = `<p class="empty-state">${err.message}</p>`;
+    }
+  }
+
+  function renderProducts(){
+    if(productCache.length === 0){
+      productsWrap.innerHTML = '<p class="empty-state">No products yet — add your first one.</p>';
+      return;
+    }
+    productsWrap.innerHTML = `
+      <table>
+        <thead><tr><th>Name</th><th>Price</th><th>Stock</th><th>Tags</th><th></th></tr></thead>
+        <tbody>
+          ${productCache.map(p => `
+            <tr>
+              <td>${p.name}<br><span class="mono" style="color:var(--ink-faint); font-size:11px;">${p.id}</span></td>
+              <td class="mono">${fmtRupee(p.price)}</td>
+              <td>${p.stock ?? 0}</td>
+              <td>${(p.tags||[]).map(t=>`<span class="badge">${t}</span>`).join(' ')}</td>
+              <td>
+                <button class="btn-sm" data-action="edit" data-id="${p.id}">Edit</button>
+                <button class="btn-sm danger" data-action="delete" data-id="${p.id}">Delete</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+
+    productsWrap.querySelectorAll('[data-action="edit"]').forEach(btn=>{
+      btn.addEventListener('click', ()=> openProductModal(productCache.find(p=>p.id===btn.dataset.id)));
+    });
+    productsWrap.querySelectorAll('[data-action="delete"]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        if(!confirm('Delete this product? This cannot be undone.')) return;
+        await authFetch(`/api/products/${btn.dataset.id}`, {method:'DELETE'});
+        loadProducts();
+      });
+    });
+  }
+
+  // ---------- product modal ----------
+  const modalOverlay = document.getElementById('modalOverlay');
+  const productForm = document.getElementById('productForm');
+  const formError = document.getElementById('formError');
+  const modalTitle = document.getElementById('modalTitle');
+
+  document.getElementById('newProductBtn').addEventListener('click', ()=> openProductModal(null));
+  document.getElementById('modalCancel').addEventListener('click', closeProductModal);
+  modalOverlay.addEventListener('click', (e)=>{ if(e.target === modalOverlay) closeProductModal(); });
+
+  function openProductModal(product){
+    formError.textContent = '';
+    modalTitle.textContent = product ? 'Edit Product' : 'New Product';
+    document.getElementById('pId').value = product ? product.id : '';
+    document.getElementById('pName').value = product ? product.name : '';
+    document.getElementById('pPrice').value = product ? product.price : '';
+    document.getElementById('pMeta').value = product ? (product.meta || '') : '';
+    document.getElementById('pDescription').value = product ? (product.description || '') : '';
+    document.getElementById('pTags').value = product ? (product.tags||[]).join(', ') : '';
+    document.getElementById('pImage').value = product ? (product.image || '') : '';
+    document.getElementById('pStock').value = product ? (product.stock ?? 0) : 0;
+    modalOverlay.classList.add('open');
+  }
+  function closeProductModal(){ modalOverlay.classList.remove('open'); }
+
+  productForm.addEventListener('submit', async (e)=>{
+    e.preventDefault();
+    formError.textContent = '';
+
+    const id = document.getElementById('pId').value;
+    const payload = {
+      name: document.getElementById('pName').value.trim(),
+      price: Number(document.getElementById('pPrice').value),
+      meta: document.getElementById('pMeta').value.trim(),
+      description: document.getElementById('pDescription').value.trim(),
+      tags: document.getElementById('pTags').value.split(',').map(t=>t.trim()).filter(Boolean),
+      image: document.getElementById('pImage').value.trim() || null,
+      stock: Number(document.getElementById('pStock').value) || 0
+    };
+
+    try{
+      const res = id
+        ? await authFetch(`/api/products/${id}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)})
+        : await authFetch('/api/products', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+      const data = await res.json();
+      if(!res.ok) throw new Error(data.error || 'Failed to save product.');
+      closeProductModal();
+      loadProducts();
+    } catch(err){
+      formError.textContent = err.message;
+    }
+  });
+</script>
+</body>
+</html>
