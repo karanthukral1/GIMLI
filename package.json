@@ -1,0 +1,13 @@
+{
+  "name": "gimli-store",
+  "version": "1.0.0",
+  "description": "GIMLI storefront with a real Express + JSON-file backend (products, cart/orders, admin panel).",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
