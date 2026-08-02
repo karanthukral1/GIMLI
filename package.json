@@ -8,6 +8,7 @@
     "seed": "node seed.js"
   },
   "dependencies": {
-    "express": "^4.19.2"
+    "express": "^4.19.2",
+    "razorpay": "^2.9.8"
   }
 }

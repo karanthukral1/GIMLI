@@ -25,7 +25,7 @@
       ],
       "image": null,
       "imagePosition": "center",
-      "stock": 12
+      "stock": 11
     },
     {
       "id": "bone-logo-tee",
@@ -41,6 +41,26 @@
       "stock": 40
     }
   ],
-  "orders": [],
-  "nextOrderId": 1
+  "orders": [
+    {
+      "id": 1,
+      "items": [
+        {
+          "id": "basalt-hoodie",
+          "name": "Basalt Hoodie",
+          "price": 5600,
+          "qty": 1
+        }
+      ],
+      "total": 5600,
+      "email": "karanthukral.bt23ele@pec.edu.in",
+      "name": "",
+      "status": "paid",
+      "paymentMethod": "razorpay",
+      "razorpayOrderId": "order_TL0RUoC8mXXEWE",
+      "razorpayPaymentId": "pay_TL0Rv8VolfnOab",
+      "createdAt": "2026-08-02T18:51:05.670Z"
+    }
+  ],
+  "nextOrderId": 2
 }

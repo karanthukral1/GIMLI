@@ -772,38 +772,84 @@
     }
 
     checkoutBtn.disabled = true;
-    checkoutBtn.textContent = 'Placing order…';
+    checkoutBtn.textContent = 'Starting payment…';
+    cartNote.classList.remove('show');
 
     try{
-      const res = await fetch('/api/orders', {
+      const orderRes = await fetch('/api/payments/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email,
-          items: cart.map(i => ({ id: i.id, qty: i.qty }))
-        })
+        body: JSON.stringify({ email, items: cart.map(i => ({ id: i.id, qty: i.qty })) })
       });
-      const data = await res.json();
+      const orderData = await orderRes.json();
+      if(!orderRes.ok) throw new Error(orderData.error || 'Could not start payment.');
 
-      if(!res.ok){
-        throw new Error(data.error || 'Something went wrong placing the order.');
+      if(typeof Razorpay === 'undefined'){
+        throw new Error('Payment widget failed to load. Check your internet connection and try again.');
       }
 
-      cartNote.textContent = `Order #${data.id} placed — ${fmtRupee(data.total)} total. Confirmation sent to ${email}.`;
-      cartNote.classList.add('show');
-      cart.length = 0;
-      renderCart();
-      checkoutEmail.value = '';
-      await loadProducts(); // refresh stock counts shown in the shop grid
-      setTimeout(()=>{
-        cartNote.classList.remove('show');
-        closeCart();
-      }, 3000);
+      const rzp = new Razorpay({
+        key: orderData.keyId,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        order_id: orderData.razorpayOrderId,
+        name: 'GIMLI',
+        description: 'Order payment',
+        prefill: { email },
+        theme: { color: '#0a0a0a' },
+        handler: async function(response){
+          checkoutBtn.textContent = 'Confirming payment…';
+          try{
+            const verifyRes = await fetch('/api/payments/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature
+              })
+            });
+            const verifyData = await verifyRes.json();
+            if(!verifyRes.ok) throw new Error(verifyData.error || 'Payment could not be verified.');
+
+            cartNote.textContent = `Payment successful — Order #${verifyData.id}, ${fmtRupee(verifyData.total)}. Confirmation sent to ${email}.`;
+            cartNote.classList.add('show');
+            cart.length = 0;
+            renderCart();
+            checkoutEmail.value = '';
+            await loadProducts();
+            setTimeout(()=>{ cartNote.classList.remove('show'); closeCart(); }, 4000);
+          } catch(err){
+            cartNote.textContent = err.message;
+            cartNote.classList.add('show');
+          } finally {
+            checkoutBtn.disabled = cart.length === 0;
+            checkoutBtn.innerHTML = 'Checkout <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>';
+          }
+        },
+        modal: {
+          ondismiss: function(){
+            checkoutBtn.disabled = false;
+            checkoutBtn.innerHTML = 'Checkout <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>';
+            cartNote.textContent = 'Payment cancelled — your cart is still here.';
+            cartNote.classList.add('show');
+          }
+        }
+      });
+
+      rzp.on('payment.failed', function(response){
+        cartNote.textContent = 'Payment failed: ' + (response.error && response.error.description ? response.error.description : 'please try again.');
+        cartNote.classList.add('show');
+        checkoutBtn.disabled = false;
+        checkoutBtn.innerHTML = 'Checkout <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>';
+      });
+
+      checkoutBtn.textContent = 'Waiting for payment…';
+      rzp.open();
     } catch(err){
       cartNote.textContent = err.message;
       cartNote.classList.add('show');
-    } finally {
-      checkoutBtn.disabled = cart.length === 0;
+      checkoutBtn.disabled = false;
       checkoutBtn.innerHTML = 'Checkout <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>';
     }
   });
@@ -828,5 +874,6 @@
     });
   }
 </script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </body>
 </html>

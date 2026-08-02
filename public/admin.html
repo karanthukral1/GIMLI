@@ -250,7 +250,7 @@
     }
     ordersWrap.innerHTML = `
       <table>
-        <thead><tr><th>Order</th><th>Items</th><th>Total</th><th>Customer</th><th>Placed</th><th>Status</th></tr></thead>
+        <thead><tr><th>Order</th><th>Items</th><th>Total</th><th>Customer</th><th>Payment</th><th>Placed</th><th>Status</th></tr></thead>
         <tbody>
           ${orders.map(o => `
             <tr>
@@ -258,10 +258,12 @@
               <td>${o.items.map(i=>`${i.qty}× ${i.name}`).join('<br>')}</td>
               <td class="mono">${fmtRupee(o.total)}</td>
               <td>${o.email}</td>
+              <td>${o.paymentMethod === 'razorpay' ? '<span class="badge fulfilled">Razorpay</span>' : '<span class="badge pending">Manual</span>'}</td>
               <td>${fmtDate(o.createdAt)}</td>
               <td>
                 <select class="status-select" data-id="${o.id}">
                   <option value="pending" ${o.status==='pending'?'selected':''}>Pending</option>
+                  <option value="paid" ${o.status==='paid'?'selected':''}>Paid</option>
                   <option value="fulfilled" ${o.status==='fulfilled'?'selected':''}>Fulfilled</option>
                   <option value="cancelled" ${o.status==='cancelled'?'selected':''}>Cancelled</option>
                 </select>
